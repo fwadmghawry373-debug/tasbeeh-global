@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>سبحة | تسبيح عالمي</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:linear-gradient(180deg,#06281a,#0b3a24 55%,#06281a);color:#fff}
+.app{height:100dvh;display:flex;flex-direction:column;padding:14px 16px 10px;max-width:480px;margin:0 auto}
+.top{text-align:center}
+.top small{color:#d4c98a;font-size:13px}
+.global{font-size:38px;font-weight:900;line-height:1;margin-top:2px;font-variant-numeric:tabular-nums}
+.today{margin-top:6px;font-size:13px;color:#cfe8d8}
+.today b{color:#ffd700}
+.dhikrBox{text-align:center;margin-top:14px}
+.dhikrBox .label{font-size:13px;color:#b8d8c2}
+.dhikr{font-size:34px;font-weight:800;margin:6px 0 2px}
+.target{font-size:14px;color:#ffd700}
+.counterBox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.myCount{font-size:14px;color:#b8d8c2}
+.myCount b{color:#fff;font-size:16px}
+.btn{width:228px;height:228px;border-radius:50%;border:6px solid #d4af37;background:radial-gradient(circle at 30% 30%,#1e6b44,#0f3d26);color:#fff;font-size:26px;font-weight:900;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.08);cursor:pointer;user-select:none;touch-action:manipulation}
+.btn:active{transform:scale(.96)}
+.hint{margin-top:10px;font-size:12px;color:#a9cbb5}
+.controls{display:flex;gap:8px;justify-content:center;margin-top:12px}
+.controls button{flex:1;padding:11px 6px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-weight:700}
+.controls button:active{background:rgba(255,255,255,.16)}
+.sync{margin-top:10px;text-align:center;font-size:12px;color:#9fc6ab;min-height:16px}
+.ad{margin-top:8px;height:52px;border:1px dashed rgba(255,255,255,.25);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#b9c9bf;background:rgba(0,0,0,.15)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <small>العداد العالمي لكل المسلمين</small>
+    <div class="global" id="globalTotal">0</div>
+    <div class="today">تسبيح اليوم: <b id="todayTotal">0</b> • تسبيحك أنت: <b id="myTotal">0</b></div>
+  </div>
+  <div class="dhikrBox">
+    <div class="label">الذكر الحالي</div>
+    <div class="dhikr" id="dhikrText">سُبحان الله</div>
+    <div class="target"><span id="curCount">0</span> / <span id="targetCount">33</span></div>
+  </div>
+  <div class="counterBox">
+    <button class="btn" id="tasbeehBtn">سَبِّح</button>
+    <div class="hint">اضغط على الدائرة للتسبيح • عدّادك محفوظ في جهازك</div>
+  </div>
+  <div class="controls">
+    <button id="nextBtn">الذكر التالي ›</button>
+    <button id="resetBtn">تصفير الذكر</button>
+    <button id="syncBtn">مزامنة الآن</button>
+  </div>
+  <div class="sync" id="syncMsg">جارٍ تحميل العداد العالمي...</div>
+  <div class="ad">مكان إعلان خفيف - لن يعطّل التسبيح</div>
+</div>
+<script>
+const DB = "https://tasbeeh-global-default-rtdb.firebaseio.com";
+const ADHKAR = [
+  {t:"سُبحان الله", target:33},
+  {t:"الحمد لله", target:33},
+  {t:"الله أكبر", target:33},
+  {t:"لا إله إلا الله", target:100},
+  {t:"أستغفر الله", target:100},
+  {t:"لا حول ولا قوة إلا بالله", target:100},
+  {t:"سُبحان الله وبحمده", target:100},
+  {t:"اللهم صلِّ على محمد", target:100}
+];
+function get(k,d){try{let v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function set(k,v){localStorage.setItem(k,JSON.stringify(v))}
+let myTotal = get('tasbeeh_my_total',0);
+let pending = get('tasbeeh_pending',0);
+let dhikrIdx = get('tasbeeh_idx',0);
+let curCount = get('tasbeeh_cur',0);
+let lastDate = get('tasbeeh_date', new Date().toDateString());
+let globalTotal = 0, todayTotal = 0;
+const $ = id=>document.getElementById(id);
+function todayStr(){return new Date().toDateString()}
+function render(){
+  let a = ADHKAR[dhikrIdx];
+  $('dhikrText').textContent = a.t;
+  $('targetCount').textContent = a.target;
+  $('curCount').textContent = curCount;
+  $('myTotal').textContent = myTotal.toLocaleString('ar-EG');
+  $('globalTotal').textContent = globalTotal.toLocaleString('ar-EG');
+  $('todayTotal').textContent = todayTotal.toLocaleString('ar-EG');
+}
+async function loadGlobal(){
+  try{
+    let r = await fetch(DB + "/global.json");
+    let j = await r.json() || {};
+    globalTotal = j.total || 0;
+    // إذا تغير اليوم نصفّر عداد اليوم في العرض فقط
+    if(lastDate !== todayStr()){
+      todayTotal = 0;
+      lastDate = todayStr();
+      set('tasbeeh_date', lastDate);
+    } else {
+      todayTotal = j.today || 0;
+    }
+    $('syncMsg').textContent = "متصل بالعداد العالمي • بانتظار تسبيحك";
+    render();
+  }catch(e){
+    $('syncMsg').textContent = "بدون إنترنت الآن - تسبيحك محفوظ وسيتم إرساله لاحقاً";
+    render();
+  }
+}
+async function sync(force){
+  if(pending <= 0) return;
+  // حماية: أقصى دفعة 5000 حتى لو كان المعلّق أكبر
+  let batch = Math.min(pending, 5000);
+  // لا ترسل إلا إذا كان المعلّق 10 أو أكثر أو طلب المستخدم المزامنة
+  if(!force && batch < 10) return;
+  $('syncMsg').textContent = "جارٍ إرسال " + batch + " تسبيحة للعداد العالمي...";
+  try{
+    let r = await fetch(DB + "/global.json");
+    let j = await r.json() || {};
+    let newTotal = (j.total || 0) + batch;
+    let newToday = (j.today || 0) + batch;
+    // إذا تغير اليوم نبدأ اليوم من الدفعة فقط
+    if(lastDate !== todayStr()){
+      newToday = batch;
+      lastDate = todayStr();
+      set('tasbeeh_date', lastDate);
+    }
+    let r2 = await fetch(DB + "/global.json", {method:"PUT", body: JSON.stringify({total:newTotal, today:newToday})});
+    if(!r2.ok) throw new Error("rules");
+    globalTotal = newTotal;
+    todayTotal = newToday;
+    pending -= batch;
+    set('tasbeeh_pending', pending);
+    $('syncMsg').textContent = "تمت المزامنة بنجاح • جزاك الله خيراً";
+    render();
+  }catch(e){
+    $('syncMsg').textContent = "تعذر الإرسال الآن - سيتم المحاولة لاحقاً تلقائياً";
+  }
+}
+$('tasbeehBtn').addEventListener('click', ()=>{
+  curCount++; myTotal++; pending++;
+  let a = ADHKAR[dhikrIdx];
+  if(curCount >= a.target){
+    curCount = 0;
+    if(navigator.vibrate) navigator.vibrate([60,40,60]);
+    $('syncMsg').textContent = "أتممت " + a.target + " • تقبّل الله";
+  } else {
+    if(navigator.vibrate) navigator.vibrate(12);
+  }
+  set('tasbeeh_my_total', myTotal);
+  set('tasbeeh_pending', pending);
+  set('tasbeeh_cur', curCount);
+  set('tasbeeh_idx', dhikrIdx);
+  render();
+  // مزامنة ذكية: كل 50 تسبيحة حاول الإرسال
+  if(pending >= 50) sync(false);
+});
+$('nextBtn').addEventListener('click', ()=>{
+  dhikrIdx = (dhikrIdx + 1) % ADHKAR.length;
+  curCount = 0;
+  set('tasbeeh_idx', dhikrIdx);
+  set('tasbeeh_cur', curCount);
+  render();
+});
+$('resetBtn').addEventListener('click', ()=>{
+  curCount = 0;
+  set('tasbeeh_cur', curCount);
+  render();
+});
+$('syncBtn').addEventListener('click', ()=> sync(true));
+render();
+loadGlobal();
+// مزامنة كل ساعة تلقائياً
+setInterval(()=> sync(true), 3600000);
+// حاول المزامنة عند رجوع الإنترنت
+window.addEventListener('online', ()=> sync(true));
+</script>
+</body>
+</html>
