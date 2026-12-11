@@ -8,31 +8,97 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1980919420184918" crossorigin="anonymous"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden}
+html,body{width:100%;height:100%;overflow:hidden}
 body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background:linear-gradient(180deg,#06281a,#0b3a24 55%,#06281a);color:#fff}
-.app{height:100dvh;display:flex;flex-direction:column;padding:14px 16px 28px;max-width:480px;margin:0 auto}
-.top{text-align:center}
-.top small{color:#d4c98a;font-size:13px}
-.global{width:100%;max-width:100%;font-size:38px;font-weight:900;line-height:1;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
-.today{margin-top:6px;font-size:13px;color:#cfe8d8;line-height:1.7;overflow-wrap:anywhere}
+
+.app{
+height:calc(100dvh - 23px);
+height:calc(100dvh - 23px - env(safe-area-inset-bottom));
+width:100%;
+display:grid;
+grid-template-columns:minmax(0,1fr);
+grid-template-rows:auto auto minmax(0,1fr) auto auto minmax(90px,auto);
+grid-template-areas:
+"top"
+"dhikr"
+"counter"
+"controls"
+"sync"
+"ad";
+gap:clamp(3px,1vh,9px);
+padding:clamp(5px,1.5vh,14px) clamp(8px,3vw,16px) 4px;
+max-width:480px;
+margin:0 auto;
+min-height:0;
+}
+
+.top{grid-area:top;text-align:center;min-width:0}
+.top small{color:#d4c98a;font-size:clamp(10px,1.7vh,13px)}
+.global{width:100%;max-width:100%;font-size:clamp(22px,5vh,38px);font-weight:900;line-height:1;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.today{margin-top:4px;font-size:clamp(10px,1.7vh,13px);color:#cfe8d8;line-height:1.5;overflow-wrap:anywhere}
 .today b{color:#ffd700;font-size:inherit;white-space:nowrap}
-.dhikrBox{text-align:center;margin-top:14px}
-.dhikrBox .label{font-size:13px;color:#b8d8c2}
-.dhikr{font-size:34px;font-weight:800;margin:6px 0 2px}
-.target{font-size:14px;color:#ffd700}
-.counterBox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:100%}
+
+.dhikrBox{grid-area:dhikr;text-align:center;margin-top:0;min-width:0}
+.dhikrBox .label{font-size:clamp(10px,1.7vh,13px);color:#b8d8c2}
+.dhikr{font-size:clamp(19px,4.5vh,34px);font-weight:800;margin:4px 0 2px;overflow-wrap:anywhere}
+.target{font-size:clamp(11px,1.8vh,14px);color:#ffd700}
+
+.counterBox{
+grid-area:counter;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+min-width:0;
+min-height:0;
+width:100%;
+}
 .myCount{font-size:14px;color:#b8d8c2}
 .myCount b{color:#fff;font-size:16px}
-.btn{width:228px;height:228px;border-radius:50%;border:6px solid #d4af37;background:radial-gradient(circle at 30% 30%,#1e6b44,#0f3d26);color:#fff;font-size:26px;font-weight:900;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.08);cursor:pointer;user-select:none;touch-action:manipulation;flex-shrink:0}
+
+.btn{
+width:min( min(228px, 38vh), 48vw);
+height:min( min(228px, 38vh), 48vw);
+border-radius:50%;
+border:6px solid #d4af37;
+background:radial-gradient(circle at 30% 30%,#1e6b44,#0f3d26);
+color:#fff;
+font-size:clamp(18px,4vh,26px);
+font-weight:900;
+box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.08);
+cursor:pointer;
+user-select:none;
+touch-action:manipulation;
+flex-shrink:0;
+}
 .btn:active{transform:scale(.96)}
-.hint{margin-top:10px;font-size:12px;color:#a9cbb5}
-.controls{display:flex;gap:8px;justify-content:center;margin-top:12px}
-.controls button{flex:1;padding:11px 6px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:14px;font-weight:700}
+.hint{margin-top:clamp(3px,1vh,10px);font-size:clamp(9px,1.6vh,12px);color:#a9cbb5;text-align:center}
+
+.controls{grid-area:controls;display:flex;gap:clamp(4px,1vw,8px);justify-content:center;margin-top:0;min-width:0}
+.controls button{flex:1;min-width:0;padding:clamp(6px,1.5vh,11px) 4px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:clamp(10px,1.8vh,14px);font-weight:700;font-family:inherit}
 .controls button:active{background:rgba(255,255,255,.16)}
-.sync{margin-top:10px;text-align:center;font-size:12px;color:#9fc6ab;min-height:16px}
-.ad{margin-top:8px;min-height:90px;height:auto;border:1px dashed rgba(255,255,255,.25);border-radius:10px;display:block;overflow:hidden;font-size:12px;color:#b9c9bf;background:rgba(0,0,0,.15)}
-.footer{position:fixed;bottom:2px;left:0;right:0;text-align:center;font-size:11px;z-index:999;background:rgba(255,255,255,.85);padding:3px}
+
+.sync{grid-area:sync;margin-top:0;text-align:center;font-size:clamp(9px,1.5vh,12px);color:#9fc6ab;min-height:14px;line-height:1.3}
+
+.ad{
+grid-area:ad;
+margin-top:0;
+min-height:90px;
+height:auto;
+width:100%;
+min-width:0;
+border:1px dashed rgba(255,255,255,.25);
+border-radius:10px;
+display:block;
+overflow:visible;
+font-size:12px;
+color:#b9c9bf;
+background:rgba(0,0,0,.15);
+}
+
+.footer{position:fixed;bottom:0;left:0;right:0;text-align:center;font-size:11px;z-index:999;background:rgba(255,255,255,.85);padding:3px 2px;min-height:23px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
 .footer a{color:#0b6e4f}
+
 .history{display:none;margin-top:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px;max-height:180px;overflow-y:auto}
 .history.show{display:block}
 .historyTitle{font-size:14px;font-weight:800;margin-bottom:6px}
@@ -67,6 +133,66 @@ margin:0;
 z-index:1000;
 box-shadow:0 10px 35px rgba(0,0,0,.45);
 }
+}
+
+/* توزيع جانبي للإعلان في الشاشات العرضية الواسعة */
+@media (orientation:landscape) and (min-width:700px){
+.app{
+max-width:none;
+height:calc(100dvh - 23px - env(safe-area-inset-bottom));
+grid-template-columns:minmax(0,1fr) minmax(180px,32%);
+grid-template-rows:auto auto minmax(0,1fr) auto auto;
+grid-template-areas:
+"top ad"
+"dhikr ad"
+"counter ad"
+"controls ad"
+"sync ad";
+gap:clamp(3px,1vh,8px);
+padding:5px clamp(10px,2vw,20px);
+}
+.top{align-self:center}
+.dhikrBox{align-self:center}
+.ad{height:100%;min-height:90px}
+.btn{
+width:min( min(180px, 34vh), 35vw);
+height:min( min(180px, 34vh), 35vw);
+}
+.global{font-size:clamp(20px,5vh,34px)}
+.dhikr{font-size:clamp(18px,4vh,29px)}
+.controls button{padding:6px 3px}
+.hint{margin-top:4px}
+}
+
+@media (max-height:430px) and (orientation:landscape){
+.app{gap:3px;padding-top:3px;padding-bottom:3px}
+.top small{font-size:10px}
+.global{font-size:22px}
+.today{font-size:10px;margin-top:2px}
+.dhikrBox .label{font-size:10px}
+.dhikr{font-size:19px;margin:2px 0}
+.target{font-size:11px}
+.btn{
+width:min( min(115px, 30vh), 30vw);
+height:min( min(115px, 30vh), 30vw);
+font-size:18px;
+border-width:4px;
+}
+.hint{font-size:9px;margin-top:2px}
+.controls button{font-size:10px;padding:4px 2px}
+.sync{font-size:9px;min-height:11px}
+}
+
+@media (max-height:650px) and (orientation:portrait){
+.app{gap:3px;padding-top:5px;padding-bottom:3px}
+.btn{
+width:min( min(155px, 29vh), 43vw);
+height:min( min(155px, 29vh), 43vw);
+}
+.dhikr{font-size:clamp(19px,4vh,28px)}
+.global{font-size:clamp(22px,4.5vh,32px)}
+.controls button{padding:6px 3px}
+.hint{margin-top:4px}
 }
 
 /* زر المشاركة الدائري في أعلى اليمين */
