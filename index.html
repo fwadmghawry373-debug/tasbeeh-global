@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -12,17 +13,17 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background
 .app{height:100dvh;display:flex;flex-direction:column;padding:14px 16px 28px;max-width:480px;margin:0 auto}
 .top{text-align:center}
 .top small{color:#d4c98a;font-size:13px}
-.global{font-size:38px;font-weight:900;line-height:1;margin-top:2px;font-variant-numeric:tabular-nums}
-.today{margin-top:6px;font-size:13px;color:#cfe8d8}
-.today b{color:#ffd700}
+.global{width:100%;max-width:100%;font-size:38px;font-weight:900;line-height:1;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
+.today{margin-top:6px;font-size:13px;color:#cfe8d8;line-height:1.7;overflow-wrap:anywhere}
+.today b{color:#ffd700;font-size:inherit;white-space:nowrap}
 .dhikrBox{text-align:center;margin-top:14px}
 .dhikrBox .label{font-size:13px;color:#b8d8c2}
 .dhikr{font-size:34px;font-weight:800;margin:6px 0 2px}
 .target{font-size:14px;color:#ffd700}
-.counterBox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.counterBox{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;width:100%}
 .myCount{font-size:14px;color:#b8d8c2}
 .myCount b{color:#fff;font-size:16px}
-.btn{width:228px;height:228px;border-radius:50%;border:6px solid #d4af37;background:radial-gradient(circle at 30% 30%,#1e6b44,#0f3d26);color:#fff;font-size:26px;font-weight:900;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.08);cursor:pointer;user-select:none;touch-action:manipulation}
+.btn{width:228px;height:228px;border-radius:50%;border:6px solid #d4af37;background:radial-gradient(circle at 30% 30%,#1e6b44,#0f3d26);color:#fff;font-size:26px;font-weight:900;box-shadow:0 18px 40px rgba(0,0,0,.45),inset 0 0 0 4px rgba(255,255,255,.08);cursor:pointer;user-select:none;touch-action:manipulation;flex-shrink:0}
 .btn:active{transform:scale(.96)}
 .hint{margin-top:10px;font-size:12px;color:#a9cbb5}
 .controls{display:flex;gap:8px;justify-content:center;margin-top:12px}
@@ -38,9 +39,152 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background
 .historyRow{display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}
 .historyRow:last-child{border-bottom:none}
 .historyNote{font-size:11px;color:#9fc6ab;margin-top:6px}
+
+@media(min-width:1000px){
+.history.show{
+position:fixed;
+top:50%;
+left:calc(50% + 250px);
+right:auto;
+transform:translateY(-50%);
+width:230px;
+max-height:70vh;
+margin:0;
+z-index:1000;
+}
+}
+
+@media(max-width:999px){
+.history.show{
+position:fixed;
+top:50%;
+right:10px;
+left:auto;
+transform:translateY(-50%);
+width:min(230px,calc(100vw - 20px));
+max-height:65vh;
+margin:0;
+z-index:1000;
+box-shadow:0 10px 35px rgba(0,0,0,.45);
+}
+}
+
+/* زر المشاركة الدائري في أعلى اليمين */
+.shareBtn{
+position:fixed;
+top:12px;
+right:12px;
+left:auto;
+z-index:2000;
+width:42px;
+height:42px;
+padding:0;
+border:1px solid rgba(212,175,55,.6);
+border-radius:50%;
+background:#0b3a24;
+color:#f5d77c;
+font-family:inherit;
+font-size:20px;
+font-weight:800;
+cursor:pointer;
+display:flex;
+align-items:center;
+justify-content:center;
+}
+
+.shareOverlay{
+position:fixed;
+inset:0;
+z-index:5000;
+background:rgba(0,0,0,.72);
+display:flex;
+align-items:center;
+justify-content:center;
+padding:15px;
+}
+.shareOverlay[hidden]{display:none}
+
+.shareDialog{
+width:100%;
+max-width:350px;
+padding:18px;
+border:1px solid rgba(212,175,55,.55);
+border-radius:16px;
+background:linear-gradient(180deg,#10452c,#06281a);
+box-shadow:0 15px 45px rgba(0,0,0,.5);
+}
+
+.shareHeader{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:12px;
+}
+
+.shareHeader h3{
+font-size:18px;
+color:#f5d77c;
+}
+
+.closeShare{
+width:30px;
+height:30px;
+border:0;
+border-radius:50%;
+background:rgba(255,255,255,.12);
+color:white;
+font-size:21px;
+cursor:pointer;
+}
+
+.shareDescription{
+font-size:12px;
+color:#cfe8d8;
+margin-bottom:14px;
+line-height:1.7;
+}
+
+.shareOptions{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:8px;
+}
+
+.shareOption{
+padding:11px 5px;
+border:1px solid rgba(255,255,255,.17);
+border-radius:10px;
+background:rgba(255,255,255,.08);
+color:white;
+font-family:inherit;
+font-size:13px;
+font-weight:700;
+cursor:pointer;
+}
+
+.shareOption:active{
+background:rgba(255,255,255,.2);
+}
+
+.shareOption.primary{
+grid-column:1/-1;
+background:#987b2c;
+border-color:#d4af37;
+}
+
+.shareStatus{
+min-height:18px;
+margin-top:12px;
+font-size:12px;
+color:#f5d77c;
+text-align:center;
+}
 </style>
 </head>
 <body>
+
+<button class="shareBtn" id="shareBtn" aria-label="مشاركة الموقع" title="مشاركة الموقع">↗</button>
+
 <div class="app">
   <div class="top">
     <small>العداد العالمي لكل المسلمين</small>
@@ -82,7 +226,28 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background
 </script>
   </div>
 </div>
+
 <div class="footer"><a href="privacy.html">Privacy</a> | <a href="contact.html">Contact</a></div>
+
+<div class="shareOverlay" id="shareOverlay" hidden>
+  <div class="shareDialog" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <div class="shareHeader">
+      <h3 id="shareTitle">مشاركة سبحة</h3>
+      <button class="closeShare" id="closeShare" aria-label="إغلاق">×</button>
+    </div>
+    <div class="shareDescription">اختر الطريقة التي تريد مشاركة الموقع بها.</div>
+    <div class="shareOptions">
+      <button class="shareOption primary" id="nativeShare">↗ مشاركة عبر التطبيقات</button>
+      <button class="shareOption" id="whatsappShare">واتساب</button>
+      <button class="shareOption" id="facebookShare">فيسبوك</button>
+      <button class="shareOption" id="telegramShare">تيليجرام</button>
+      <button class="shareOption" id="emailShare">البريد الإلكتروني</button>
+      <button class="shareOption" id="copyShare">نسخ رابط الموقع</button>
+    </div>
+    <div class="shareStatus" id="shareStatus" aria-live="polite"></div>
+  </div>
+</div>
+
 <script>
 const DB = "https://tasbeeh-global-default-rtdb.firebaseio.com";
 const ADHKAR = [
@@ -114,6 +279,19 @@ let todayGlobalCached = get('tasbeeh_today_cached',0);
 if(globalCached>0){ globalTotal = globalCached; todayTotal = todayGlobalCached; }
 const $ = id=>document.getElementById(id);
 function todayStr(){return new Date().toDateString()}
+
+function fitGlobalNumber(){
+  const el = $('globalTotal');
+  if(!el) return;
+  let size = 38;
+  el.style.fontSize = size + 'px';
+  const availableWidth = el.clientWidth;
+  while(el.scrollWidth > availableWidth && size > 12){
+    size--;
+    el.style.fontSize = size + 'px';
+  }
+}
+
 function render(){
   let a = ADHKAR[dhikrIdx];
   $('dhikrText').textContent = a.t;
@@ -122,8 +300,10 @@ function render(){
   $('myTotal').textContent = myTotal.toLocaleString('ar-EG');
   $('globalTotal').textContent = globalTotal.toLocaleString('ar-EG');
   $('todayTotal').textContent = todayTotal.toLocaleString('ar-EG');
+  fitGlobalNumber();
   renderHistory();
 }
+
 function renderHistory(){
   let keys = Object.keys(history).sort().reverse().slice(0,30);
   let today = todayStr();
@@ -139,6 +319,7 @@ function renderHistory(){
   if(keys.length===0 && todayMy===0) html += '<div class="historyRow"><span>لسه مفيش أيام سابقة</span><span></span></div>';
   if($('historyList')) $('historyList').innerHTML = html;
 }
+
 async function loadGlobal(){
   globalTotal = globalCached;
   todayTotal = todayGlobalCached;
@@ -154,6 +335,7 @@ async function loadGlobal(){
     tryHarvest();
   }
 }
+
 async function tryHarvest(){
   if(pending <= 0) return;
   if(lastHarvestDate === todayStr()) return;
@@ -201,6 +383,7 @@ async function tryHarvest(){
     $('syncMsg').textContent = "حصادك يُجمع مرة واحدة يومياً • عدادك محفوظ في جهازك";
   }
 }
+
 async function doIncrement(batch){
   let r = await fetch(DB + "/global.json");
   let j = await r.json() || {};
@@ -216,17 +399,19 @@ async function doIncrement(batch){
   globalTotal = newTotal;
   todayTotal = newToday;
 }
+
 async function refreshGlobal(){
   try{
     let r = await fetch(DB + "/global.json");
     let j = await r.json() || {};
     globalTotal = j.total || globalTotal;
-    todayTotal = j.today || todayTotal;
+    todayTotal = j.today ?? todayTotal;
     set('tasbeeh_global_cached', globalTotal);
     set('tasbeeh_today_cached', todayTotal);
     render();
   }catch(e){}
 }
+
 $('tasbeehBtn').addEventListener('click', ()=>{
   curCount++; myTotal++; pending++;
   if(!history[todayStr()]) history[todayStr()]=0;
@@ -246,6 +431,7 @@ $('tasbeehBtn').addEventListener('click', ()=>{
   set('tasbeeh_idx', dhikrIdx);
   render();
 });
+
 $('nextBtn').addEventListener('click', ()=>{
   dhikrIdx = (dhikrIdx + 1) % ADHKAR.length;
   curCount = 0;
@@ -253,15 +439,124 @@ $('nextBtn').addEventListener('click', ()=>{
   set('tasbeeh_cur', curCount);
   render();
 });
+
 $('resetBtn').addEventListener('click', ()=>{
   curCount = 0;
   set('tasbeeh_cur', curCount);
   render();
 });
+
 $('historyBtn').addEventListener('click', ()=>{
   $('historyPanel').classList.toggle('show');
   renderHistory();
 });
+
+/* إضافات المشاركة */
+const shareOverlay = $('shareOverlay');
+const shareStatus = $('shareStatus');
+
+function currentShareData(){
+  return {
+    url: window.location.href,
+    title: document.title,
+    text: 'شارك في التسبيح العالمي عبر موقع سبحة'
+  };
+}
+
+$('shareBtn').addEventListener('click',()=>{
+  shareStatus.textContent='';
+  shareOverlay.hidden=false;
+});
+
+function closeShare(){
+  shareOverlay.hidden=true;
+}
+
+$('closeShare').addEventListener('click',closeShare);
+
+shareOverlay.addEventListener('click',e=>{
+  if(e.target===shareOverlay) closeShare();
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!shareOverlay.hidden) closeShare();
+});
+
+function openShareWindow(url){
+  window.open(url,'_blank','noopener,noreferrer');
+}
+
+$('nativeShare').addEventListener('click',async()=>{
+  const data=currentShareData();
+
+  if(!navigator.share){
+    shareStatus.textContent='المشاركة المباشرة غير مدعومة في هذا المتصفح. اختر إحدى وسائل المشاركة الأخرى.';
+    return;
+  }
+
+  try{
+    await navigator.share({
+      title:data.title,
+      text:data.text,
+      url:data.url
+    });
+    shareStatus.textContent='تم فتح خيارات المشاركة.';
+  }catch(e){
+    if(e.name!=='AbortError'){
+      shareStatus.textContent='تعذرت المشاركة.';
+    }
+  }
+});
+
+$('whatsappShare').addEventListener('click',()=>{
+  const data=currentShareData();
+  const text=data.text+'\n'+data.url;
+  openShareWindow('https://wa.me/?text='+encodeURIComponent(text));
+});
+
+$('facebookShare').addEventListener('click',()=>{
+  const data=currentShareData();
+  openShareWindow('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(data.url));
+});
+
+$('telegramShare').addEventListener('click',()=>{
+  const data=currentShareData();
+  openShareWindow(
+    'https://t.me/share/url?url='+encodeURIComponent(data.url)+
+    '&text='+encodeURIComponent(data.text)
+  );
+});
+
+$('emailShare').addEventListener('click',()=>{
+  const data=currentShareData();
+  window.location.href=
+    'mailto:?subject='+encodeURIComponent(data.title)+
+    '&body='+encodeURIComponent(data.text+'\n'+data.url);
+});
+
+$('copyShare').addEventListener('click',async()=>{
+  const url=currentShareData().url;
+
+  try{
+    if(navigator.clipboard&&window.isSecureContext){
+      await navigator.clipboard.writeText(url);
+    }else{
+      const temp=document.createElement('textarea');
+      temp.value=url;
+      temp.style.position='fixed';
+      temp.style.opacity='0';
+      document.body.appendChild(temp);
+      temp.select();
+      const copied=document.execCommand('copy');
+      temp.remove();
+      if(!copied) throw new Error('copy failed');
+    }
+    shareStatus.textContent='تم نسخ رابط الموقع بنجاح.';
+  }catch(e){
+    shareStatus.textContent='تعذر النسخ تلقائياً. انسخ الرابط من شريط العنوان.';
+  }
+});
+
 render();
 loadGlobal();
 </script>
