@@ -1,6 +1,27 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head>
+<head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>سبحة | تسبيح عالمي</title>
@@ -32,6 +53,12 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background
 .ad{margin-top:8px;height:52px;border:1px dashed rgba(255,255,255,.25);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#b9c9bf;background:rgba(0,0,0,.15)}
 .footer{position:fixed;bottom:2px;left:0;right:0;text-align:center;font-size:11px;z-index:999;background:rgba(255,255,255,.85);padding:3px}
 .footer a{color:#0b6e4f}
+.history{display:none;margin-top:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px;max-height:180px;overflow-y:auto}
+.history.show{display:block}
+.historyTitle{font-size:14px;font-weight:800;margin-bottom:6px}
+.historyRow{display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px}
+.historyRow:last-child{border-bottom:none}
+.historyNote{font-size:11px;color:#9fc6ab;margin-top:6px}
 </style>
 </head>
 <body>
@@ -53,7 +80,12 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;background
   <div class="controls">
     <button id="nextBtn">الذكر التالي ›</button>
     <button id="resetBtn">تصفير الذكر</button>
-    <button id="syncBtn">مزامنة الآن</button>
+    <button id="historyBtn">سجلي</button>
+  </div>
+  <div class="history" id="historyPanel">
+    <div class="historyTitle">سجلي المحلي - مساهماتي فقط</div>
+    <div id="historyList"></div>
+    <div class="historyNote">هذا السجل محفوظ في جهازك فقط، ولا يراه أحد غيرك.</div>
   </div>
   <div class="sync" id="syncMsg">جارٍ تحميل العداد العالمي...</div>
   <div class="ad">مكان إعلان خفيف - لن يعطّل التسبيح</div>
@@ -79,6 +111,15 @@ let dhikrIdx = get('tasbeeh_idx',0);
 let curCount = get('tasbeeh_cur',0);
 let lastDate = get('tasbeeh_date', new Date().toDateString());
 let globalTotal = 0, todayTotal = 0;
+let history = get('tasbeeh_history',{});
+let deviceId = get('tasbeeh_device_id','');
+if(!deviceId){ deviceId = 'd-'+Date.now()+'-'+Math.floor(Math.random()*1e9); set('tasbeeh_device_id',deviceId); }
+let harvestMinute = get('tasbeeh_harvest_minute',-1);
+if(harvestMinute<0){ let h=0; for(let i=0;i<deviceId.length;i++){ h=(h*31+deviceId.charCodeAt(i))%1440; } harvestMinute=h; set('tasbeeh_harvest_minute',h); }
+let lastHarvestDate = get('tasbeeh_last_harvest_date','');
+let globalCached = get('tasbeeh_global_cached',0);
+let todayGlobalCached = get('tasbeeh_today_cached',0);
+if(globalCached>0){ globalTotal = globalCached; todayTotal = todayGlobalCached; }
 const $ = id=>document.getElementById(id);
 function todayStr(){return new Date().toDateString()}
 function render(){
@@ -89,55 +130,107 @@ function render(){
   $('myTotal').textContent = myTotal.toLocaleString('ar-EG');
   $('globalTotal').textContent = globalTotal.toLocaleString('ar-EG');
   $('todayTotal').textContent = todayTotal.toLocaleString('ar-EG');
+  renderHistory();
+}
+function renderHistory(){
+  let keys = Object.keys(history).sort().reverse().slice(0,30);
+  let today = todayStr();
+  let todayMy = history[today] || 0;
+  let html = '';
+  html += '<div class="historyRow"><span>اليوم</span><b>'+todayMy.toLocaleString('ar-EG')+'</b></div>';
+  keys.forEach(k=>{
+    if(k===today) return;
+    let d = new Date(k);
+    let label = d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});
+    html += '<div class="historyRow"><span>'+label+'</span><b>'+history[k].toLocaleString('ar-EG')+'</b></div>';
+  });
+  if(keys.length===0 && todayMy===0) html += '<div class="historyRow"><span>لسه مفيش أيام سابقة</span><span></span></div>';
+  if($('historyList')) $('historyList').innerHTML = html;
 }
 async function loadGlobal(){
+  globalTotal = globalCached;
+  todayTotal = todayGlobalCached;
+  $('syncMsg').textContent = "حصادك يُجمع مرة واحدة يومياً • عدادك محفوظ في جهازك";
+  render();
+  tryHarvest();
+}
+async function tryHarvest(){
+  if(pending <= 0) return;
+  if(lastHarvestDate === todayStr()) return;
+  let now = new Date();
+  let mins = now.getHours()*60 + now.getMinutes();
+  if(lastHarvestDate){
+    let d1 = new Date(lastHarvestDate);
+    let d2 = new Date(todayStr());
+    let diff = Math.round((d2-d1)/86400000);
+    if(diff===1 && mins < harvestMinute) return;
+  }
+  let batch = Math.min(pending, 50000);
+  let harvestId = deviceId + '_' + new Date().toISOString().slice(0,10);
+  $('syncMsg').textContent = "جارٍ جمع الحصاد...";
   try{
-    let r = await fetch(DB + "/global.json");
-    let j = await r.json() || {};
-    globalTotal = j.total || 0;
-    if(lastDate !== todayStr()){
-      todayTotal = 0;
-      lastDate = todayStr();
-      set('tasbeeh_date', lastDate);
-    } else {
-      todayTotal = j.today || 0;
+    let check = await fetch(DB + "/harvests/" + encodeURIComponent(harvestId) + ".json");
+    let ex = await check.json();
+    if(ex && ex.applied){
+      pending = Math.max(0, pending - ex.count); set('tasbeeh_pending',pending);
+      lastHarvestDate = todayStr(); set('tasbeeh_last_harvest_date',lastHarvestDate);
+      await refreshGlobal();
+      $('syncMsg').textContent = "حصادك يُجمع مرة واحدة يومياً • عدادك محفوظ في جهازك";
+      render(); return;
     }
-    $('syncMsg').textContent = "متصل بالعداد العالمي • بانتظار تسبيحك";
+    if(ex && !ex.applied){
+      await doIncrement(batch);
+      await fetch(DB + "/harvests/" + encodeURIComponent(harvestId) + ".json", {method:"PATCH", body: JSON.stringify({applied:true})});
+      pending = Math.max(0, pending - batch); set('tasbeeh_pending',pending);
+      lastHarvestDate = todayStr(); set('tasbeeh_last_harvest_date',lastHarvestDate);
+      await refreshGlobal();
+      $('syncMsg').textContent = "حصادك يُجمع مرة واحدة يومياً • عدادك محفوظ في جهازك";
+      render(); return;
+    }
+    let put = await fetch(DB + "/harvests/" + encodeURIComponent(harvestId) + ".json", {method:"PUT", body: JSON.stringify({count:batch, device:deviceId, date:new Date().toISOString().slice(0,10), ts:Date.now(), applied:false})});
+    if(!put.ok) throw new Error("put");
+    await doIncrement(batch);
+    await fetch(DB + "/harvests/" + encodeURIComponent(harvestId) + ".json", {method:"PATCH", body: JSON.stringify({applied:true})});
+    pending = Math.max(0, pending - batch); set('tasbeeh_pending',pending);
+    lastHarvestDate = todayStr(); set('tasbeeh_last_harvest_date',lastHarvestDate);
+    await refreshGlobal();
+    $('syncMsg').textContent = "تم جمع الحصاد • جزاك الله خيراً";
     render();
   }catch(e){
-    $('syncMsg').textContent = "بدون إنترنت الآن - تسبيحك محفوظ وسيتم إرساله لاحقاً";
-    render();
+    $('syncMsg').textContent = "حصادك يُجمع مرة واحدة يومياً • عدادك محفوظ في جهازك";
   }
 }
-async function sync(force){
-  if(pending <= 0) return;
-  let batch = Math.min(pending, 5000);
-  if(!force && batch < 10) return;
-  $('syncMsg').textContent = "جارٍ إرسال " + batch + " تسبيحة للعداد العالمي...";
+async function doIncrement(batch){
+  let r = await fetch(DB + "/global.json");
+  let j = await r.json() || {};
+  let newTotal = (j.total || 0) + batch;
+  let newToday = (j.today || 0) + batch;
+  if(lastDate !== todayStr()){
+    newToday = batch;
+    lastDate = todayStr();
+    set('tasbeeh_date', lastDate);
+  }
+  let r2 = await fetch(DB + "/global.json", {method:"PUT", body: JSON.stringify({total:newTotal, today:newToday})});
+  if(!r2.ok) throw new Error("rules");
+  globalTotal = newTotal;
+  todayTotal = newToday;
+}
+async function refreshGlobal(){
   try{
     let r = await fetch(DB + "/global.json");
     let j = await r.json() || {};
-    let newTotal = (j.total || 0) + batch;
-    let newToday = (j.today || 0) + batch;
-    if(lastDate !== todayStr()){
-      newToday = batch;
-      lastDate = todayStr();
-      set('tasbeeh_date', lastDate);
-    }
-    let r2 = await fetch(DB + "/global.json", {method:"PUT", body: JSON.stringify({total:newTotal, today:newToday})});
-    if(!r2.ok) throw new Error("rules");
-    globalTotal = newTotal;
-    todayTotal = newToday;
-    pending -= batch;
-    set('tasbeeh_pending', pending);
-    $('syncMsg').textContent = "تمت المزامنة بنجاح • جزاك الله خيراً";
+    globalTotal = j.total || globalTotal;
+    todayTotal = j.today || todayTotal;
+    set('tasbeeh_global_cached', globalTotal);
+    set('tasbeeh_today_cached', todayTotal);
     render();
-  }catch(e){
-    $('syncMsg').textContent = "تعذر الإرسال الآن - سيتم المحاولة لاحقاً تلقائياً";
-  }
+  }catch(e){}
 }
 $('tasbeehBtn').addEventListener('click', ()=>{
   curCount++; myTotal++; pending++;
+  if(!history[todayStr()]) history[todayStr()]=0;
+  history[todayStr()] = history[todayStr()] + 1;
+  set('tasbeeh_history', history);
   let a = ADHKAR[dhikrIdx];
   if(curCount >= a.target){
     curCount = 0;
@@ -151,7 +244,6 @@ $('tasbeehBtn').addEventListener('click', ()=>{
   set('tasbeeh_cur', curCount);
   set('tasbeeh_idx', dhikrIdx);
   render();
-  if(pending >= 50) sync(false);
 });
 $('nextBtn').addEventListener('click', ()=>{
   dhikrIdx = (dhikrIdx + 1) % ADHKAR.length;
@@ -165,11 +257,12 @@ $('resetBtn').addEventListener('click', ()=>{
   set('tasbeeh_cur', curCount);
   render();
 });
-$('syncBtn').addEventListener('click', ()=> sync(true));
+$('historyBtn').addEventListener('click', ()=>{
+  $('historyPanel').classList.toggle('show');
+  renderHistory();
+});
 render();
 loadGlobal();
-setInterval(()=> sync(true), 3600000);
-window.addEventListener('online', ()=> sync(true));
 </script>
-</body>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body>
 </html>
